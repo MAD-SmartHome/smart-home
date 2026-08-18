@@ -1,0 +1,138 @@
+\documentclass[11pt,a4paper,titlepage]{article}
+
+% -----------------------------------------------------------------------------
+% Replace these six values before submission.
+\newcommand{\studentOneName}{K.H.H.A.KALATUWAWA}
+\newcommand{\studentOneID}{23000831}
+\newcommand{\studentTwoName}{A.V.A.R.L.Premathilaka}
+\newcommand{\studentTwoID}{23001496}
+\newcommand{\studentThreeName}{K.M.N.N.Karunarathne}
+\newcommand{\studentThreeID}{23000882}
+% -----------------------------------------------------------------------------
+
+\usepackage[margin=2.4cm]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+
+\setlist[itemize]{leftmargin=1.5em,itemsep=2pt,topsep=4pt}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.2}
+
+\title{SCS 3311: Mobile Application Design \& Development\\[0.8cm]
+  \LARGE\textbf{Smart Home Monitoring \& Control System}\\[0.25cm]
+  \Large Technical Report}
+\author{\begin{tabular}{rcl}
+  \studentOneName & - & \studentOneID \\
+  \studentTwoName & - & \studentTwoID \\
+  \studentThreeName & - & \studentThreeID
+\end{tabular}}
+\date{\today}
+
+\begin{document}
+\pagenumbering{gobble}
+\maketitle
+\pagenumbering{arabic}
+
+\section{Project overview}
+
+This prototype smart home monitoring and control system has two clients: an Android mobile application and a web-based hardware simulator. They share a Firebase Realtime Database, so the mobile interface and simulated devices read and update the same system state. The system supports multiple floors, outlets, lights, multi-switch units, cameras, device schedules, safety auto-off timers, fault states, and basic usage reports.
+
+\begin{center}
+  \fbox{Android application}
+  $\longleftrightarrow$
+  \fbox{Firebase Realtime Database}
+  $\longleftrightarrow$
+  \fbox{Web hardware simulator}
+\end{center}
+
+\section{Synchronization mechanism}
+
+Firebase Realtime Database synchronizes the two clients. The Android application and web simulator sign in through Firebase Anonymous Authentication and use three main database branches:
+
+\begin{itemize}
+  \item \texttt{floors}: floor identifiers, names, and floor-plan images.
+  \item \texttt{devices}: device type, floor, position, state, timers, schedules, switches, and camera frames.
+  \item \texttt{logs}: timestamped usage actions, active duration, and estimated energy use.
+\end{itemize}
+
+The Android repository attaches Firebase value listeners to each branch. It converts database snapshots to Kotlin models and emits them as coroutine \texttt{Flow} objects. The \texttt{HomeViewModel} keeps the results in \texttt{StateFlow}. When this state changes, Jetpack Compose redraws the relevant screen.
+
+When a user toggles a device, changes a switch, edits a schedule, or adds a floor, the repository writes only to the affected database path. Firebase then notifies every connected listener. The web simulator works in the same way, using JavaScript \texttt{value} listeners and direct \texttt{set} or \texttt{update} operations. Changes made in either client therefore appear in the other without a manual refresh.
+
+The Android \texttt{HomeViewModel} also runs two automatic checks. Every five seconds, the auto-off watcher checks active devices and turns off any device that has exceeded its configured maximum duration. Every ten seconds, the schedule watcher checks enabled lights, including those with schedules that cross midnight. It writes these automatic actions to Firebase and records them in the usage log. The simulator then receives them through the same synchronization path. Because the auto-off and scheduling workers are client-side prototype services, they run only while the application process is active.
+
+\section{Floor representation}
+
+Each floor is stored as a record with an \texttt{id}, a display \texttt{name}, and an optional \texttt{planImageUrl}. Devices refer to a floor through \texttt{floorId} and store normalized \texttt{posX} and \texttt{posY} coordinates between 0 and 1. These coordinates keep device markers in the same relative position when the floor-plan canvas is shown on different screen sizes.
+
+The dashboard displays the floors as selectable tabs. Selecting a floor filters the device list and chooses the plan displayed on the canvas. The app can load a floor-plan image from a URL or a Base64 data URI. If the image is missing or fails to load, it draws a simple abstract room layout instead.
+
+Device markers are overlaid on the plan using their normalized coordinates. Each marker includes the device name and a status colour:
+
+\begin{center}
+\begin{tabular}{ll@{\qquad}ll}
+  \toprule
+  \textbf{Status} & \textbf{Colour} & \textbf{Status} & \textbf{Colour} \\
+  \midrule
+  \texttt{ON} & Green & \texttt{OFF} & Grey \\
+  \texttt{ERROR} & Red & \texttt{DISCONNECTED} & Yellow \\
+  \bottomrule
+\end{tabular}
+\end{center}
+
+Tapping a marker toggles the corresponding device. During placement, tapping an empty position records the location of a new device. Users can add or remove floors and devices. Removing a floor also removes the devices associated with it. Device cards below the plan contain the controls for outlets, lights, multi-switch units, and cameras.
+
+\section{Hardware simulator operations}
+
+The companion simulator is a standalone HTML, CSS, and JavaScript dashboard connected to the same Firebase project. Once anonymously authenticated, it listens continuously for floor and device changes and displays an online connection indicator.
+
+The simulator supports the following operations:
+
+\begin{itemize}
+  \item shows floor-plan previews and allows the user to clear a stored floor image.
+  \item displays each device as a hardware node with a type label, state text, and virtual status LED.
+  \item changes a node to \texttt{ON}, \texttt{OFF}, \texttt{ERROR}, or \texttt{DISCONNECTED} to simulate normal operation and hardware faults.
+  \item controls each channel of a multi-switch unit independently.
+  \item shows a mock active power load for outlets that are on.
+  \item manages mock camera frames by uploading, previewing, and deleting images stored as Base64 values in the database. Uploads are limited to 800 KB.
+\end{itemize}
+
+Every simulator control writes to Firebase, and the mobile dashboard receives the new state through its database listener. The simulator also displays changes from the mobile controls and automatic safety functions as soon as it receives them. This setup demonstrates the IoT workflow without physical appliances or sensors.
+
+\section{Usage reporting}
+
+For each device action, the system records the device name, timestamp, action description, active duration, and estimated energy use in watt-hours. The reporting screen calculates the total estimated consumption, identifies the most active device, displays a simple chart of the five highest-consuming devices, and lists recent activity. The records also show automatic timer and schedule actions during testing.
+
+\clearpage
+\section{Group member contributions}
+
+The work was divided as follows:
+
+\begin{tabularx}{\textwidth}{@{}p{0.24\textwidth}X@{}}
+  \toprule
+  \textbf{Member} & \textbf{Main contribution} \\
+  \midrule
+  \studentThreeID &
+  Developed the mobile application and floor-plan interface, including dashboard navigation, floor selection, the floor-plan canvas, device-marker placement, floor and device creation and deletion, and the device-specific Compose controls. \\
+  \addlinespace
+  \studentOneID &
+  Implemented synchronization and automation, including the Firebase models, anonymous authentication, repository listeners and write operations, bidirectional state synchronization, safety auto-off, light scheduling, usage logging, and the reporting screen. \\
+  \addlinespace
+  \studentTwoID &
+  Built the hardware simulator and handled integration work, including the web dashboard, live device-state indicators, normal and fault-state controls, independent multi-switch simulation, outlet load display, camera-frame management, and end-to-end synchronization testing. \\
+  \bottomrule
+\end{tabularx}
+
+All three members reviewed the requirements, tested the combined system, prepared the final demonstration, and explained their respective work.
+
+\section{Conclusion}
+
+The prototype uses Firebase to synchronize shared state between the Android application and web simulator. Its normalized floor model keeps device placement consistent across screen sizes, while the simulator reproduces the main behaviours of physical devices. Timers, schedules, camera frames, fault simulation, and usage reporting cover the remaining requirements of the mini-project.
+
+\end{document}

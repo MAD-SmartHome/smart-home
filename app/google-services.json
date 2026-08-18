@@ -1,0 +1,49 @@
+{
+  "project_info": {
+    "project_number": "38726587206",
+    "firebase_url": "https://kekw-smart-home-default-rtdb.asia-southeast1.firebasedatabase.app",
+    "project_id": "kekw-smart-home",
+    "storage_bucket": "kekw-smart-home.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:38726587206:android:8ab2cac1ebdcf3f74c4b47",
+        "android_client_info": {
+          "package_name": "com.himath.smarthome"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCAxqyE8it8Zb4TQ05TLkUnioi9QtnS73g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:38726587206:android:705b5a70b96a5a8e4c4b47",
+        "android_client_info": {
+          "package_name": "com.mad.smarthome"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCAxqyE8it8Zb4TQ05TLkUnioi9QtnS73g"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
